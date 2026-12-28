@@ -1,0 +1,20 @@
+{
+  "name": "@dib/admin",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DIB 帝博生物内容管理后台（Vue 3 + Vite 单页应用）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4174"
+  },
+  "dependencies": {
+    "@dib/shared": "*",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^5.4.14"
+  }
+}

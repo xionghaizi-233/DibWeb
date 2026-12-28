@@ -1,0 +1,37 @@
+{
+  "name": "dib-bio",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DIB 帝博生物 · 官网（Nuxt 3）+ 内容后台（Vue 3）+ API（Node.js）单仓多包",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm run dev -w @dib/api",
+    "dev:site": "npm run dev -w @dib/site",
+    "dev:admin": "npm run dev -w @dib/admin",
+    "build": "npm run build -w @dib/site && npm run build -w @dib/admin",
+    "build:site": "npm run build -w @dib/site",
+    "build:admin": "npm run build -w @dib/admin",
+    "start:api": "npm run start -w @dib/api",
+    "start:site": "npm run start -w @dib/site",
+    "db:start": "npm run db:start -w @dib/api",
+    "db:stop": "npm run db:stop -w @dib/api",
+    "migrate": "npm run migrate -w @dib/api",
+    "seed:dictionary": "npm run seed:dictionary -w @dib/api",
+    "test": "node --test apps/api/test/*.test.js",
+    "test:e2e": "node apps/api/test/smoke.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2"
+  }
+}

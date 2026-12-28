@@ -1,0 +1,84 @@
+# DIB 帝博生物 · 单机部署编排（API + 官网 + Nginx + MySQL）
+# 用法：
+#   cp .env.example .env       # 改数据库密码与 PUBLIC_ORIGIN
+#   docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-dib_bio}
+      MYSQL_USER: ${DB_USER:-dib_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?请在 .env 设置 DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'root', '-p${MYSQL_ROOT_PASSWORD}']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-dib_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-dib_bio}
+      DATA_DIR: /app/data
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      TRUST_PROXY: 1
+      AUTO_LOCAL_MYSQL: 0
+      RUN_MIGRATIONS_ON_BOOT: 1
+      SEED_DEMO_ON_BOOT: 0
+      LOG_LEVEL: info
+    volumes:
+      # 上传文件与会话密钥必须持久化
+      - ../data:/app/data
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  site:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.site
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      NUXT_API_INTERNAL: http://api:3000
+      NUXT_PUBLIC_API_BASE: ''
+      NUXT_PUBLIC_SITE_URL: ${PUBLIC_ORIGIN:-}
+    depends_on:
+      - api
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ../data/certs:/etc/letsencrypt:ro
+      - ../data/certbot:/var/www/certbot:ro
+    depends_on:
+      - api
+      - site
+
+volumes:
+  mysql-data:
